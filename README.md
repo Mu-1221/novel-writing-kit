@@ -49,3 +49,8 @@ node tools/wenbi.js rules
 ### 研究路径与边界
 
 先分离叙事事实与风格提示，再用章节定位追溯矛盾。后续可比较全稿回读和局部回看对遗漏的影响。 参见[跨项目研究笔记与原始论文](https://github.com/Mu-1221/agent-workflow-kit/blob/main/recall/RESEARCH.md)。这些是可对照的方法，未接入宿主的功能不计入本版能力。
+
+
+## 小说台账 · 章节与伏笔校验 · continuity-v0.1.0
+
+拒绝夹杂字符的章节和字数，拦截早于埋设的回收与已回收后的重新埋设。断档按区间显示。对已存在的作品不批量改写。运行 `node test-continuity.mjs` 复测。

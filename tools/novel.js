@@ -202,15 +202,17 @@ function cmdSeed(args) {
     save(name, d);
     ok('已加伏笔 ' + id + '（待埋）：' + content);
   } else if (sub === 'plant' || sub === 'pay') {
-    const id = args[3], ch = parseInt(args[4], 10);
+    const id = args[3], ch = natural(args[4]);
     if (!need(id, '伏笔 id')) return;
     if (!Number.isInteger(ch) || ch < 1) { bad('章号须为正整数：' + args[4]); return; }
     const s = d.seeds.find(function (x) { return x.id.toLowerCase() === String(id).toLowerCase(); });
     if (!s) { bad('伏笔不存在：' + id + '（用 seed list 查看）'); return; }
     if (sub === 'plant') {
+      if (s.paidAt != null) { bad('已回收的伏笔不能重新标为已埋'); return; }
       s.status = 'planted'; s.plantedAt = ch;
       ok('伏笔 ' + s.id + ' 已埋于第 ' + ch + ' 章');
     } else {
+      if (s.plantedAt != null && ch < s.plantedAt) { bad('回收章不能早于埋设章'); return; }
       s.status = 'paid'; s.paidAt = ch;
       if (s.plantedAt == null) s.plantedAt = ch;
       ok('伏笔 ' + s.id + ' 已收于第 ' + ch + ' 章');
@@ -223,13 +225,17 @@ function cmdSeed(args) {
   } else { bad('用法：seed add <书名> <内容> | seed plant <书名> <id> <章号> | seed pay <书名> <id> <章号> | seed list <书名>'); }
 }
 
+function natural(value) {
+  return /^\d+$/.test(value) && Number.isSafeInteger(Number(value)) ? Number(value) : NaN;
+}
+
 function cmdChapter(args) {
   const sub = args[1], name = args[2];
   if (!need(name, '书名')) return;
   const d = load(name); if (!d) return;
   if (sub === 'add') {
-    const no = parseInt(args[3], 10);
-    const words = parseInt(args[args.length - 1], 10);
+    const no = natural(args[3]);
+    const words = natural(args[args.length - 1]);
     const title = args.slice(4, -1).join(' ');
     if (!Number.isInteger(no) || no < 1) { bad('章号须为正整数：' + args[3]); return; }
     if (!Number.isInteger(words) || words < 0) { bad('字数须为非负整数：' + args[args.length - 1]); return; }
@@ -279,8 +285,11 @@ function cmdCheck(name) {
     line('章号连续性：尚无章节');
   } else {
     const gaps = [];
-    for (let i = 0; i < nos.length - 1; i++) { for (let n = nos[i] + 1; n < nos[i + 1]; n++) gaps.push(n); }
-    for (let n = 1; n < nos[0]; n++) gaps.push(n);
+    let start = 1;
+    for (const no of nos) {
+      if (no > start) gaps.push(no === start + 1 ? String(start) : start + '–' + (no - 1));
+      start = no + 1;
+    }
     line('章号连续性：' + (gaps.length ? '断档，缺 ' + gaps.join(',') : '连续（' + nos[0] + '..' + nos[nos.length - 1] + '）'));
   }
   line('事实条数：' + d.facts.length);
